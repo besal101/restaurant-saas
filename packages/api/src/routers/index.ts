@@ -1,14 +1,34 @@
-import { protectedProcedure, publicProcedure, router } from "../index";
+import { publicProcedure, protectedProcedure, router } from "../index";
+import { restaurantRouter } from "./restaurant.router";
 
+/**
+ * Main application router
+ * All routes are organized by domain/resource
+ */
 export const appRouter = router({
-	healthCheck: publicProcedure.query(() => {
-		return "OK";
-	}),
-	privateData: protectedProcedure.query(({ ctx }) => {
-		return {
-			message: "This is private",
-			user: ctx.session.user,
-		};
-	}),
+  /**
+   * Health check endpoint
+   */
+  health: publicProcedure.query(() => {
+    return {
+      status: "ok",
+      timestamp: new Date().toISOString(),
+    };
+  }),
+
+  /**
+   * User profile endpoint
+   */
+  me: protectedProcedure.query(({ ctx }) => {
+    return {
+      user: ctx.user,
+    };
+  }),
+
+  /**
+   * Restaurant management routes
+   */
+  restaurant: restaurantRouter,
 });
+
 export type AppRouter = typeof appRouter;
