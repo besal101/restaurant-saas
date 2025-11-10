@@ -188,8 +188,6 @@ export class RestaurantService {
       if (input.website !== undefined)
         updateData.website = input.website ?? null;
 
-      // Update restaurant - filter and update in memory for now
-      const allRestaurantsAfter = await db.select().from(restaurant);
       const updatedRestaurant = {
         ...foundRestaurant,
         ...updateData,

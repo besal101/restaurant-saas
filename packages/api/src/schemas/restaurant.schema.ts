@@ -43,7 +43,28 @@ export const listRestaurantsSchema = z.object({
   active: z.boolean().optional(),
 });
 
+/**
+ * Form schema for restaurant creation (allows empty strings for optional fields)
+ * This matches the form structure where all fields are strings, but empty strings
+ * are treated as undefined for the API
+ */
+export const createRestaurantFormSchema = z.object({
+  name: z.string().min(1, "Restaurant name is required").max(255),
+  description: z.string().max(1000),
+  address: z.string().max(255),
+  city: z.string().max(100),
+  state: z.string().max(100),
+  zipCode: z.string().max(20),
+  country: z.string().max(100),
+  phone: z.string().max(20),
+  email: z.string().email("Invalid email address").or(z.literal("")),
+  website: z.string().url("Invalid URL").or(z.literal("")),
+});
+
 export type CreateRestaurantInput = z.infer<typeof createRestaurantSchema>;
 export type UpdateRestaurantInput = z.infer<typeof updateRestaurantSchema>;
 export type RestaurantIdInput = z.infer<typeof restaurantIdSchema>;
 export type ListRestaurantsInput = z.infer<typeof listRestaurantsSchema>;
+export type CreateRestaurantFormInput = z.infer<
+  typeof createRestaurantFormSchema
+>;

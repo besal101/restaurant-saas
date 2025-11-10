@@ -30,7 +30,7 @@ export const restaurantUser = pgTable("restaurant_user", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  role: text("role").notNull().default("staff"), // owner, manager, staff, waiter
+  role: text("role").notNull().default("owner"), // owner, manager, server, kitchen, staff
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),

@@ -49,7 +49,10 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
     ctx: {
       ...ctx,
       session: ctx.session,
-      user: ctx.session.user,
+      user: {
+        ...ctx.session.user,
+        role: (ctx.session.user as any).role || "staff", // Include role field
+      },
       userId: ctx.session.user.id,
     },
   });

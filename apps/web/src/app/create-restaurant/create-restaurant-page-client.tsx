@@ -3,31 +3,47 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import z from "zod";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import { createRestaurantFormSchema } from "@pos/api/schemas/restaurant.schema";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "./ui/card";
-import { queryClient, trpcClient } from "@/utils/trpc";
+} from "@/components/ui/card";
+import { trpcClient } from "@/utils/trpc";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { useEffect, useState } from "react";
+import Loader from "@/components/loader";
 
-interface CreateRestaurantModalProps {
-  onSuccess?: () => void;
-  onSkip?: () => void;
+interface CreateRestaurantPageClientProps {
+  session: typeof authClient.$Infer.Session;
 }
 
-export default function CreateRestaurantModal({
-  onSuccess,
-  onSkip,
-}: CreateRestaurantModalProps) {
+export default function CreateRestaurantPageClient({
+  session,
+}: CreateRestaurantPageClientProps) {
   const router = useRouter();
-  const createRestaurant = useMutation({
+  const { data: currentSession, isPending: sessionPending } =
+    authClient.useSession();
+  const [isReady, setIsReady] = useState(false);
+
+  // Wait for session to be available
+  useEffect(() => {
+    if (!sessionPending && currentSession?.user) {
+      // Small delay to ensure cookies are set
+      const timer = setTimeout(() => {
+        setIsReady(true);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [sessionPending, currentSession]);
+
+  const createRestaurantMutation = useMutation({
     mutationFn: async (data: {
       name: string;
       description?: string;
@@ -40,6 +56,11 @@ export default function CreateRestaurantModal({
       email?: string;
       website?: string;
     }) => {
+      // Ensure we have a session before making the request
+      if (!currentSession?.user) {
+        throw new Error("Session not available");
+      }
+      // Make the request with explicit cookie handling
       return await trpcClient.restaurant.create.mutate(data);
     },
   });
@@ -59,7 +80,7 @@ export default function CreateRestaurantModal({
     },
     onSubmit: async ({ value }) => {
       try {
-        await createRestaurant.mutateAsync({
+        await createRestaurantMutation.mutateAsync({
           name: value.name,
           description: value.description || undefined,
           address: value.address || undefined,
@@ -71,13 +92,9 @@ export default function CreateRestaurantModal({
           email: value.email || undefined,
           website: value.website || undefined,
         });
-        await queryClient.invalidateQueries();
         toast.success("Restaurant created successfully!");
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          router.push("/dashboard");
-        }
+        // Use window.location for full page reload
+        window.location.href = "/dashboard";
       } catch (error: unknown) {
         const errorMessage =
           error instanceof Error
@@ -87,24 +104,18 @@ export default function CreateRestaurantModal({
       }
     },
     validators: {
-      onSubmit: z.object({
-        name: z.string().min(1, "Restaurant name is required"),
-        description: z.string(),
-        address: z.string(),
-        city: z.string(),
-        state: z.string(),
-        zipCode: z.string(),
-        country: z.string(),
-        phone: z.string(),
-        email: z.string().email("Invalid email address").or(z.literal("")),
-        website: z.string().url("Invalid URL").or(z.literal("")),
-      }),
+      onSubmit: createRestaurantFormSchema,
     },
   });
 
+  // Show loader while session is loading or not ready
+  if (sessionPending || !isReady || !currentSession?.user) {
+    return <Loader />;
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-4">
+    <div className="container mx-auto max-w-4xl px-4 py-8">
+      <Card>
         <CardHeader>
           <CardTitle>Create Your Restaurant</CardTitle>
           <CardDescription>
@@ -119,7 +130,7 @@ export default function CreateRestaurantModal({
               e.stopPropagation();
               form.handleSubmit();
             }}
-            className="space-y-4"
+            className="space-y-6"
           >
             <div>
               <form.Field name="name">
@@ -339,25 +350,15 @@ export default function CreateRestaurantModal({
                     disabled={
                       !state.canSubmit ||
                       state.isSubmitting ||
-                      createRestaurant.isPending
+                      createRestaurantMutation.isPending
                     }
                   >
-                    {state.isSubmitting || createRestaurant.isPending
+                    {state.isSubmitting || createRestaurantMutation.isPending
                       ? "Creating..."
                       : "Create Restaurant"}
                   </Button>
                 )}
               </form.Subscribe>
-              {onSkip && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onSkip}
-                  disabled={createRestaurant.isPending}
-                >
-                  Skip for Now
-                </Button>
-              )}
             </div>
           </form>
         </CardContent>

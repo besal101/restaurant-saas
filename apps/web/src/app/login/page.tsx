@@ -1,15 +1,21 @@
-"use client";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { authClient } from "@/lib/auth-client";
+import { LoginPageClient } from "./login-page-client";
 
-import SignInForm from "@/components/sign-in-form";
-import SignUpForm from "@/components/sign-up-form";
-import { useState } from "react";
+export default async function LoginPage() {
+  const sessionResult = await authClient.getSession({
+    fetchOptions: {
+      headers: await headers(),
+      throw: false,
+    },
+  });
 
-export default function LoginPage() {
-	const [showSignIn, setShowSignIn] = useState(false);
+  const session = sessionResult.data;
 
-	return showSignIn ? (
-		<SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
-	) : (
-		<SignUpForm onSwitchToSignIn={() => setShowSignIn(true)} />
-	);
+  if (session?.user) {
+    redirect("/dashboard");
+  }
+
+  return <LoginPageClient />;
 }

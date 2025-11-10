@@ -1,11 +1,22 @@
 import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
 
+/**
+ * User role for platform-level access control
+ * Valid values: super_admin, admin, manager, server, kitchen, staff
+ * - super_admin: Platform administrator with full access
+ * - admin: Restaurant owner/admin with full restaurant access
+ * - manager: Restaurant manager with management permissions
+ * - server: Server/waiter role for order taking
+ * - kitchen: Kitchen staff/chef role for order preparation
+ * - staff: General staff member (default)
+ */
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
   image: text("image"),
+  role: text("role").notNull().default("admin"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
