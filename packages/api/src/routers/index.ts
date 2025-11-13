@@ -1,5 +1,7 @@
 import { publicProcedure, protectedProcedure, router } from "../index";
 import { restaurantRouter } from "./restaurant.router";
+import { categoryRouter } from "./category.router";
+import { menuItemRouter } from "./menu-item.router";
 import { restaurantService } from "../services/restaurant.service";
 
 /**
@@ -47,6 +49,16 @@ export const appRouter = router({
    * Restaurant management routes
    */
   restaurant: restaurantRouter,
+
+  /**
+   * Category management routes
+   */
+  category: categoryRouter,
+
+  /**
+   * Menu item management routes
+   */
+  menuItem: menuItemRouter,
 });
 
 export type AppRouter = typeof appRouter;
