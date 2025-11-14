@@ -18,38 +18,17 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { authClient } from "@/lib/auth-client";
-import { trpc } from "@/utils/trpc";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useActiveRestaurant } from "@/hooks/use-active-restaurant";
 
 export function RestaurantSwitcher() {
   const { isMobile } = useSidebar();
   const router = useRouter();
-
-  const { data: restaurantsData, isLoading } = useQuery(
-    trpc.restaurant.list.queryOptions({
-      page: 1,
-      limit: 10,
-      active: true,
-    })
-  );
-
-  const restaurants = restaurantsData?.data || [];
-  const [activeRestaurantId, setActiveRestaurantId] = useState<string | null>(
-    null
-  );
-
-  useEffect(() => {
-    if (restaurants.length > 0 && !activeRestaurantId) {
-      setActiveRestaurantId(restaurants[0].id);
-    }
-  }, [restaurants, activeRestaurantId]);
+  const { restaurants, activeRestaurantId, setActiveRestaurantId, isLoading } =
+    useActiveRestaurant();
 
   const activeRestaurant =
-    restaurants.find((r: { id: string }) => r.id === activeRestaurantId) ||
-    restaurants[0];
+    restaurants.find((r) => r.id === activeRestaurantId) || restaurants[0];
 
   if (isLoading) {
     return (
